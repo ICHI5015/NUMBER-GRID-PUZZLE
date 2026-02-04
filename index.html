@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Number Grid Puzzle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root {
+  --bg-main: radial-gradient(circle at top, #1b2735, #090a0f);
+  --bg-panel: rgba(15, 20, 30, 0.9);
+  --accent: #ffcc33;
+  --accent-soft: rgba(255, 204, 51, 0.2);
+  --text-main: #f5f7ff;
+  --text-sub: #9aa4c6;
+  --danger: #ff5c7a;
+  --good: #4fe3c1;
+  --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-main);
+  background: var(--bg-main);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#app {
+  width: min(420px, 100vw);
+  padding: 16px;
+}
+
+.card {
+  background: var(--bg-panel);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+  backdrop-filter: blur(18px);
+}
+
+/* ヘッダー */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-title {
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.game-subtitle {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.header-right {
+  display: flex;
+  gap: 8px;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.pill span.value {
+  font-weight: 600;
+}
+
+/* メイン情報 */
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0 10px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.info-row strong {
+  color: var(--text-main);
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: radial-gradient(circle at 30% 20%, #fff7c2, #f0b400);
+  box-shadow: 0 0 8px rgba(255,204,51,0.6);
+  opacity: 0.2;
+}
+
+.star.filled {
+  opacity: 1;
+}
+
+/* グリッド */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+
+.cell {
+  position: relative;
+  padding-top: 100%;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #222a3b, #151926);
+  border: 1px solid rgba(255,255,255,0.04);
+  box-shadow: 0 10px 18px rgba(0,0,0,0.6);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease;
+}
+
+.cell-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 600;
+  color: #f7f8ff;
+  text-shadow: 0 0 6px rgba(0,0,0,0.7);
+}
+
+.cell.selected {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 14px 24px rgba(0,0,0,0.8);
+}
+
+.cell.selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top, rgba(255,204,51,0.35), transparent 60%);
+}
+
+/* ターゲット＆選択 */
+
+.target-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0 4px;
+  font-size: 13px;
+}
+
+.target-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(255,204,51,0.5);
+  font-size: 12px;
+}
+
+.target-value {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.selection-info {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+/* ボタン */
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.btn {
+  flex: 1;
+  border-radius: 999px;
+  border: none;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(255,255,255,0.04);
+  color: var(--text-main);
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: background 0.1s ease, transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #ffcc33, #ff8a3d);
+  color: #1b1305;
+  border-color: rgba(255,255,255,0.4);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.7);
+}
+
+.btn-0{
+  width: 0; height: 0; padding: 0; border: 0; overflow: hidden;
+}
+
+
+/* 下部メニュー */
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.footer-buttons {
+  display: flex;
+  gap: 6px;
+
+}
+
+.footer-btn {
+  border-radius: 999px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.02);
+  cursor: pointer;
+  font-size: 11px;
+  color: #ffd6e0;
+}
+
+
+/* モーダル */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.modal {
+  width: min(360px, 90vw);
+  background: var(--bg-panel);
+  border-radius: 18px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.modal-title {
+  font-size: 14px;
+}
+
+.modal-close {
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.modal-section-title {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin: 6px 0 4px;
+}
+
+.theme-grid, .font-grid, .buff-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.theme-swatch {
+  width: calc(33.33% - 4px);
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-swatch-inner {
+  position: absolute;
+  inset: 0;
+}
+
+.theme-locked::after {
+  content: " ";
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+}
+
+.theme-cost {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  font-size: 9px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.6);
+  color: #ffd;
+}
+
+.theme-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.font-swatch {
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255,255,255,0.12);
+  cursor: pointer;
+  font-size: 12px;
+  background: rgba(255,255,255,0.02);
+}
+
+.font-selected {
+  border-color: var(--accent);
+  background: rgba(255,204,51,0.08);
+}
+
+.buff-card {
+  flex: 1 1 calc(50% - 4px);
+  border-radius: 12px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.02);
+  font-size: 11px;
+}
+
+.buff-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.buff-meta {
+  font-size: 10px;
+  color: var(--text-sub);
+}
+
+.buff-btn {
+  margin-top: 4px;
+  width: 100%;
+  border-radius: 999px;
+  border: none;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.06);
+  color: var(--text-main);
+}
+
+.buff-active {
+  border-color: var(--good);
+}
+
+/* レベル終了 */
+
+.level-end {
+  text-align: center;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.level-end .stars {
+  justify-content: center;
+  margin: 4px 0;
+}
+
+.level-end-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="card">
+    <div class="header">
+      <div class="header-left">
+        <div class="game-title">NUMBER GRID</div>
+        <div class="game-subtitle">静かにハマる数字パズル</div>
+      </div>
+      <div class="header-right">
+        <div class="pill">
+          <span>通貨</span>
+          <span class="value" id="currencyDisplay">0</span>
+        </div>
+        <div class="pill">
+          <span>Lv</span>
+          <span class="value" id="levelDisplay">1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-row">
+      <div>
+        <span>スコア </span><strong id="scoreDisplay">0</strong>
+      </div>
+      <div>
+        <span>手数 </span><strong id="movesDisplay">0</strong>
+      </div>
+      <div class="stars" id="levelStars">
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+      </div>
+    </div>
+
+    <div class="target-row">
+      <div class="target-badge">
+        ターゲット <span class="target-value" id="targetDisplay">10</span>
+      </div>
+      <div class="selection-info">
+        選択合計 <span id="selectionSum">0</span>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="confirmBtn">確定</button>
+      <button class="btn-0" id="clearBtn"></button>
+    </div>
+
+    <div id="levelEndContainer"></div>
+
+    <div class="footer">
+      <div>ログインボーナス: <span id="loginStatus">未取得</span></div>
+      <div class="footer-buttons">
+        <button class="footer-btn" id="customizeBtn">見た目</button>
+        <button class="footer-btn" id="buffBtn">バフ</button>
+        <button class="footer-btn" id="missionBtn">ミッション</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle"></div>
+      <button class="modal-close" id="modalCloseBtn">×</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   永続データ
+   ========================= */
+
+const STORAGE_KEY = "numberGridMeta_v1";
+
+const defaultData = {
+  currency: 0,
+  level: 1,
+  bestStars: {}, // level: 0-3
+  themeIndex: 0,
+  fontIndex: 0,
+  ownedThemes: [0], // index
+  ownedFonts: [0],
+  buffs: {
+    extraMoves: null, // { expiresAt }
+    scoreBoost: false // permanent
+  },
+  lastLoginDate: null,
+  mission: {
+    monthKey: null, // "YYYY-MM"
+    completed: false,
+    rewardThemeIndex: null
+  }
+};
+
+let meta = loadMeta();
+
+function loadMeta() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(defaultData);
+    const parsed = JSON.parse(raw);
+    return Object.assign(structuredClone(defaultData), parsed);
+  } catch (e) {
+    return structuredClone(defaultData);
+  }
+}
+
+function saveMeta() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+}
+
+/* =========================
+   テーマ & フォント定義
+   ========================= */
+
+const themes = [
+  {
+    bgMain: "radial-gradient(circle at top, #1b2735, #090a0f)",
+    bgPanel: "rgba(15, 20, 30, 0.9)",
+    accent: "#ffcc33",
+    accentSoft: "rgba(255, 204, 51, 0.2)",
+    textMain: "#f5f7ff",
+    textSub: "#9aa4c6"
+  },
+  {
+    bgMain: "radial-gradient(circle at top, #1a1a2e, #16213e)",
+    bgPanel: "rgba(15, 18, 40, 0.9)",
+    accent: "#e94560",
+    accentSoft: "rgba(233, 69, 96, 0.2)",
+    textMain: "#fef9ff",
+    textSub: "#a0a4d6"
+  },
+  {
+    bgMain: "radial-gradient(circle at top, #0f2027, #203a43, #2c5364)",
+    bgPanel: "rgba(10, 24, 32, 0.9)",
+    accent: "#4fe3c1",
+    accentSoft: "rgba(79, 227, 193, 0.2)",
+    textMain: "#f4fffd",
+    textSub: "#9fd0c9"
+  },
+  {
+    bgMain: "radial-gradient(circle at top, #2b1331, #120c18)",
+    bgPanel: "rgba(24, 10, 30, 0.9)",
+    accent: "#ff8a3d",
+    accentSoft: "rgba(255, 138, 61, 0.2)",
+    textMain: "#fff5f0",
+    textSub: "#c9a0b8"
+  },
+  {
+    bgMain: "linear-gradient(135deg, #141e30, #243b55)",
+    bgPanel: "rgba(12, 20, 32, 0.9)",
+    accent: "#7f5af0",
+    accentSoft: "rgba(127, 90, 240, 0.2)",
+    textMain: "#f5f5ff",
+    textSub: "#a5a6d3"
+  }
+];
+
+const fonts = [
+  'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  '"SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  '"Georgia", "Times New Roman", serif',
+  '"Fira Code", "SF Mono", Menlo, monospace',
+  '"Comic Neue", "Comic Sans MS", cursive'
+];
+
+function applyTheme() {
+  const t = themes[meta.themeIndex] || themes[0];
+  const root = document.documentElement;
+  root.style.setProperty("--bg-main", t.bgMain);
+  root.style.setProperty("--bg-panel", t.bgPanel);
+  root.style.setProperty("--accent", t.accent);
+  root.style.setProperty("--accent-soft", t.accentSoft);
+  root.style.setProperty("--text-main", t.textMain);
+  root.style.setProperty("--text-sub", t.textSub);
+  root.style.setProperty("--font-main", fonts[meta.fontIndex] || fonts[0]);
+}
+
+/* =========================
+   ゲームロジック
+   ========================= */
+
+const gridEl = document.getElementById("grid");
+const scoreDisplay = document.getElementById("scoreDisplay");
+const movesDisplay = document.getElementById("movesDisplay");
+const targetDisplay = document.getElementById("targetDisplay");
+const selectionSumDisplay = document.getElementById("selectionSum");
+const currencyDisplay = document.getElementById("currencyDisplay");
+const levelDisplay = document.getElementById("levelDisplay");
+const levelStarsEl = document.getElementById("levelStars");
+const levelEndContainer = document.getElementById("levelEndContainer");
+const loginStatusEl = document.getElementById("loginStatus");
+
+let grid = [];
+let selectedIndices = new Set();
+let score = 0;
+let moves = 0;
+let target = 10;
+let level = meta.level || 1;
+let levelEnded = false;
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateCellValue() {
+  return randInt(1, 9);
+}
+
+function initGrid() {
+  grid = [];
+  for (let i = 0; i < 25; i++) {
+    grid.push(generateCellValue());
+  }
+}
+
+function computeTarget() {
+  // レベルに応じて 8〜20くらい
+  const base = 8 + Math.min(level, 10);
+  return randInt(base, base + 6);
+}
+
+function resetLevel() {
+  levelEnded = false;
+  selectedIndices.clear();
+  initGrid();
+  score = 0;
+  moves = 8 + (meta.buffs.extraMoves && meta.buffs.extraMoves.expiresAt > Date.now() ? 2 : 0);
+  target = computeTarget();
+  renderAll();
+  levelEndContainer.innerHTML = "";
+}
+
+function renderGrid() {
+  gridEl.innerHTML = "";
+  grid.forEach((value, index) => {
+    const cell = document.createElement("div");
+    cell.className = "cell" + (selectedIndices.has(index) ? " selected" : "");
+    cell.dataset.index = index;
+    const inner = document.createElement("div");
+    inner.className = "cell-inner";
+    inner.textContent = value;
+    cell.appendChild(inner);
+    cell.addEventListener("click", () => toggleSelect(index));
+    gridEl.appendChild(cell);
+  });
+}
+
+function toggleSelect(index) {
+  if (levelEnded) return;
+
+  // すでに選択済みなら何もしない（解除不可）
+  if (selectedIndices.has(index)) {
+    return;
+  }
+
+  // 新規選択のみ許可
+  selectedIndices.add(index);
+
+  renderGrid();
+  updateSelectionSum();
+}
+
+function updateSelectionSum() {
+  let sum = 0;
+  selectedIndices.forEach(i => sum += grid[i]);
+  selectionSumDisplay.textContent = sum;
+}
+
+function renderInfo() {
+  scoreDisplay.textContent = score;
+  movesDisplay.textContent = moves;
+  targetDisplay.textContent = target;
+  currencyDisplay.textContent = meta.currency;
+  levelDisplay.textContent = level;
+  renderStarsPreview();
+}
+
+function renderStarsPreview() {
+  const stars = levelStarsEl.querySelectorAll(".star");
+  const thresholds = getStarThresholds();
+  let starCount = 0;
+  if (score >= thresholds[0]) starCount = 1;
+  if (score >= thresholds[1]) starCount = 2;
+  if (score >= thresholds[2]) starCount = 3;
+  stars.forEach((s, i) => {
+    s.classList.toggle("filled", i < starCount);
+  });
+}
+
+function getStarThresholds() {
+  // レベルに応じてざっくり
+  const base = 40 + level * 10;
+  return [base, base + 40, base + 80];
+}
+
+function renderAll() {
+  renderGrid();
+  renderInfo();
+  updateSelectionSum();
+}
+
+function confirmSelection() {
+  if (levelEnded) return;
+  if (selectedIndices.size === 0) return;
+  let sum = 0;
+  selectedIndices.forEach(i => sum += grid[i]);
+  if (sum > target) {
+    // 失敗：選択だけクリア
+    selectedIndices.clear();
+    updateSelectionSum();
+    renderGrid();
+    return;
+  }
+  if (sum === target) {
+    // 成功：スコア加算＆セル更新
+    let baseGain = sum * selectedIndices.size;
+    if (meta.buffs.scoreBoost) {
+      baseGain = Math.round(baseGain * 1.1);
+    }
+    score += baseGain;
+    selectedIndices.forEach(i => {
+      grid[i] = generateCellValue();
+    });
+    selectedIndices.clear();
+    moves--;
+    if (moves <= 0) {
+      endLevel();
+    }
+    target = computeTarget();
+    renderAll();
+  } else {
+    // まだ足りない：そのまま
+  }
+}
+
+function clearSelection() {
+  if (levelEnded) return;
+  selectedIndices.clear();
+  updateSelectionSum();
+  renderGrid();
+}
+
+function endLevel() {
+  levelEnded = true;
+  const thresholds = getStarThresholds();
+  let starCount = 0;
+  if (score >= thresholds[0]) starCount = 1;
+  if (score >= thresholds[1]) starCount = 2;
+  if (score >= thresholds[2]) starCount = 3;
+
+  const prevBest = meta.bestStars[level] || 0;
+  const diff = Math.max(0, starCount - prevBest);
+  if (diff > 0) {
+    meta.currency += diff;
+    meta.bestStars[level] = starCount;
+    saveMeta();
+  }
+
+  renderInfo();
+
+  const container = document.createElement("div");
+  container.className = "level-end";
+  container.innerHTML = `
+    <div>レベルクリア</div>
+    <div class="stars">
+      <div class="star ${starCount >= 1 ? "filled" : ""}"></div>
+      <div class="star ${starCount >= 2 ? "filled" : ""}"></div>
+      <div class="star ${starCount >= 3 ? "filled" : ""}"></div>
+    </div>
+    <div>獲得通貨 +${diff}</div>
+    <div class="level-end-buttons">
+      <button class="btn" id="retryLevelBtn">同じレベル</button>
+      <button class="btn btn-primary" id="nextLevelBtn">次のレベル</button>
+    </div>
+  `;
+  levelEndContainer.innerHTML = "";
+  levelEndContainer.appendChild(container);
+
+  document.getElementById("retryLevelBtn").onclick = () => {
+    resetLevel();
+  };
+  document.getElementById("nextLevelBtn").onclick = () => {
+    level++;
+    meta.level = level;
+    saveMeta();
+    resetLevel();
+  };
+}
+
+/* =========================
+   ログインボーナス & ミッション
+   ========================= */
+
+function checkLoginBonus() {
+  const today = new Date();
+  const key = today.toISOString().slice(0,10); // YYYY-MM-DD
+  if (meta.lastLoginDate !== key) {
+    meta.lastLoginDate = key;
+    const bonus = 1;
+    meta.currency += bonus;
+    saveMeta();
+    loginStatusEl.textContent = "取得済み +" + bonus;
+  } else {
+    loginStatusEl.textContent = "取得済み";
+  }
+}
+
+function checkMission() {
+  const today = new Date();
+  const monthKey = today.toISOString().slice(0,7); // YYYY-MM
+  const missionDay = 1; // 毎月1日固定
+  if (meta.mission.monthKey !== monthKey) {
+    // 新しい月：ミッションリセット
+    meta.mission.monthKey = monthKey;
+    meta.mission.completed = false;
+    // 報酬テーマはランダム（未所持優先）
+    const candidates = themes.map((_, i) => i).filter(i => !meta.ownedThemes.includes(i));
+    meta.mission.rewardThemeIndex = candidates.length ? candidates[randInt(0, candidates.length - 1)] : 0;
+    saveMeta();
+  }
+  // ここでは状態だけ更新、UIはモーダルで
+}
+
+function openMissionModal() {
+  const today = new Date();
+  const day = today.getDate();
+  const missionDay = 1;
+  const isTodayMissionDay = (day === missionDay);
+  const completed = meta.mission.completed;
+  const rewardIndex = meta.mission.rewardThemeIndex;
+  const rewardOwned = meta.ownedThemes.includes(rewardIndex);
+
+  let html = "";
+  html += `<div class="modal-section-title">今月のミッション</div>`;
+  html += `<div style="font-size:12px;margin-bottom:6px;">毎月${missionDay}日に有効な特別チャレンジ。</div>`;
+
+  if (!isTodayMissionDay) {
+    html += `<div style="font-size:12px;">今日はミッション日ではありません。${missionDay}日にプレイすると特別報酬が狙えます。</div>`;
+  } else {
+    html += `<div style="font-size:12px;margin-bottom:4px;">条件：このレベルでスコア <strong>${getStarThresholds()[2]}</strong> 以上を一度達成する。</div>`;
+    if (completed) {
+      html += `<div style="font-size:12px;color:var(--good);">達成済み！</div>`;
+    } else {
+      if (score >= getStarThresholds()[2]) {
+        html += `<div style="font-size:12px;color:var(--good);">条件達成！ミッション報酬を受け取れます。</div>`;
+        html += `<button class="btn btn-primary" id="missionClaimBtn" style="margin-top:6px;width:100%;">報酬を受け取る</button>`;
+      } else {
+        html += `<div style="font-size:12px;">まだ条件を満たしていません。高スコアを狙ってみよう。</div>`;
+      }
+    }
+  }
+
+  if (rewardIndex != null) {
+    const t = themes[rewardIndex];
+    html += `<div class="modal-section-title" style="margin-top:8px;">報酬プレビュー</div>`;
+    html += `<div class="theme-grid">`;
+    html += `
+      <div class="theme-swatch">
+        <div class="theme-swatch-inner" style="background:${t.bgMain};"></div>
+      </div>
+    `;
+    html += `</div>`;
+    if (rewardOwned) {
+      html += `<div style="font-size:11px;margin-top:4px;">このテーマはすでに所持しています。</div>`;
+    }
+  }
+
+  showModal("ミッション", html);
+
+  const claimBtn = document.getElementById("missionClaimBtn");
+  if (claimBtn) {
+    claimBtn.onclick = () => {
+      if (!meta.ownedThemes.includes(rewardIndex)) {
+        meta.ownedThemes.push(rewardIndex);
+      }
+      meta.mission.completed = true;
+      saveMeta();
+      closeModal();
+    };
+  }
+}
+
+/* =========================
+   カスタマイズ & バフ
+   ========================= */
+
+function openCustomizeModal() {
+  let html = "";
+
+  // テーマ
+  html += `<div class="modal-section-title">テーマカラー</div>`;
+  html += `<div class="theme-grid">`;
+  themes.forEach((t, i) => {
+    const owned = meta.ownedThemes.includes(i);
+    const selected = meta.themeIndex === i;
+    const cost = 3 + i * 2;
+    html += `
+      <div class="theme-swatch ${owned ? "" : "theme-locked"} ${selected ? "theme-selected" : ""}" data-theme-index="${i}">
+        <div class="theme-swatch-inner" style="background:${t.bgMain};"></div>
+        <div class="theme-cost">${owned ? "" : cost}</div>
+      </div>
+    `;
+  });
+  html += `</div>`;
+
+  // フォント
+  html += `<div class="modal-section-title">フォント</div>`;
+  html += `<div class="font-grid">`;
+  fonts.forEach((f, i) => {
+    const owned = meta.ownedFonts.includes(i);
+    const selected = meta.fontIndex === i;
+    const cost = 2 + i * 2;
+    html += `
+      <button class="font-swatch ${selected ? "font-selected" : ""}" data-font-index="${i}" style="font-family:${f};">
+        ${owned ? "Aa" : "Aa · " + cost}
+      </button>
+    `;
+  });
+  html += `</div>`;
+
+  showModal("見た目のカスタマイズ", html);
+
+  // イベント付与
+  document.querySelectorAll(".theme-swatch").forEach(el => {
+    el.addEventListener("click", () => {
+      const index = Number(el.dataset.themeIndex);
+      const owned = meta.ownedThemes.includes(index);
+      const cost = 3 + index * 2;
+      if (!owned) {
+        if (meta.currency >= cost) {
+          meta.currency -= cost;
+          meta.ownedThemes.push(index);
+        } else {
+          return;
+        }
+      }
+      meta.themeIndex = index;
+      saveMeta();
+      applyTheme();
+      renderInfo();
+      openCustomizeModal(); // 再描画
+    });
+  });
+
+  document.querySelectorAll(".font-swatch").forEach(el => {
+    el.addEventListener("click", () => {
+      const index = Number(el.dataset.fontIndex);
+      const owned = meta.ownedFonts.includes(index);
+      const cost = 2 + index * 2;
+      if (!owned) {
+        if (meta.currency >= cost) {
+          meta.currency -= cost;
+          meta.ownedFonts.push(index);
+        } else {
+          return;
+        }
+      }
+      meta.fontIndex = index;
+      saveMeta();
+      applyTheme();
+      renderInfo();
+      openCustomizeModal();
+    });
+  });
+}
+
+function openBuffModal() {
+  let html = "";
+  html += `<div class="modal-section-title">バフ / アイテム</div>`;
+  html += `<div class="buff-grid">`;
+
+  const extraActive = meta.buffs.extraMoves && meta.buffs.extraMoves.expiresAt > Date.now();
+  const extraRemainingDays = extraActive ? Math.ceil((meta.buffs.extraMoves.expiresAt - Date.now()) / (1000*60*60*24)) : 0;
+  const extraCost = 5;
+
+  html += `
+    <div class="buff-card ${extraActive ? "buff-active" : ""}">
+      <div class="buff-title">手数 +2（30日）</div>
+      <div class="buff-meta">
+        コスト: ${extraCost} / 状態: ${extraActive ? "残り約" + extraRemainingDays + "日" : "未購入"}
+      </div>
+      <button class="buff-btn" id="buyExtraMovesBtn">${extraActive ? "更新" : "購入"}</button>
+    </div>
+  `;
+
+  const boostActive = meta.buffs.scoreBoost;
+  const boostCost = 12;
+
+  html += `
+    <div class="buff-card ${boostActive ? "buff-active" : ""}">
+      <div class="buff-title">スコア 1.1倍（無期限）</div>
+      <div class="buff-meta">
+        コスト: ${boostCost} / 状態: ${boostActive ? "有効" : "未購入"}
+      </div>
+      <button class="buff-btn" id="buyScoreBoostBtn">${boostActive ? "購入済み" : "購入"}</button>
+    </div>
+  `;
+
+  html += `</div>`;
+
+  showModal("バフ / アイテム", html);
+
+  const extraBtn = document.getElementById("buyExtraMovesBtn");
+  extraBtn.onclick = () => {
+    if (meta.currency < extraCost) return;
+    meta.currency -= extraCost;
+    const expiresAt = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    meta.buffs.extraMoves = { expiresAt };
+    saveMeta();
+    renderInfo();
+    openBuffModal();
+  };
+
+  const boostBtn = document.getElementById("buyScoreBoostBtn");
+  boostBtn.onclick = () => {
+    if (meta.buffs.scoreBoost) return;
+    if (meta.currency < boostCost) return;
+    meta.currency -= boostCost;
+    meta.buffs.scoreBoost = true;
+    saveMeta();
+    renderInfo();
+    openBuffModal();
+  };
+}
+
+/* =========================
+   モーダル制御
+   ========================= */
+
+const modalBackdrop = document.getElementById("modalBackdrop");
+const modalTitleEl = document.getElementById("modalTitle");
+const modalContentEl = document.getElementById("modalContent");
+const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+function showModal(title, html) {
+  modalTitleEl.textContent = title;
+  modalContentEl.innerHTML = html;
+  modalBackdrop.style.display = "flex";
+}
+
+function closeModal() {
+  modalBackdrop.style.display = "none";
+}
+
+modalCloseBtn.addEventListener("click", closeModal);
+modalBackdrop.addEventListener("click", (e) => {
+  if (e.target === modalBackdrop) closeModal();
+});
+
+/* =========================
+   イベント
+   ========================= */
+
+document.getElementById("confirmBtn").addEventListener("click", confirmSelection);
+document.getElementById("clearBtn").addEventListener("click", clearSelection);
+document.getElementById("customizeBtn").addEventListener("click", openCustomizeModal);
+document.getElementById("buffBtn").addEventListener("click", openBuffModal);
+document.getElementById("missionBtn").addEventListener("click", openMissionModal);
+
+/* =========================
+   初期化
+   ========================= */
+
+applyTheme();
+checkLoginBonus();
+checkMission();
+resetLevel();
+</script>
+</body>
+</html>
